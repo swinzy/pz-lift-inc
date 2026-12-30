@@ -61,7 +61,7 @@ local function onTick()
     end
 end
 
-local ride
+local rides = {} -- the last one of each player on this computer, by player number
 
 local function getLocalRider(id)
     local player = getPlayerByOnlineID(id)
@@ -79,6 +79,7 @@ local function onServerCommand(module, command, args)
         local player = getLocalRider(args.id)
         if not player then return end
         LiftInc.move(player, args.x, args.y, args.z)
+        local ride = rides[player:getPlayerNum()]
         if ride then ride.hasEnded = true end
         sendClientCommand(player, LiftInc.MODULE, "Arrived", {})
     elseif command == "Arrive" then
@@ -102,10 +103,15 @@ function host.find(player)
     return door, dx, dy
 end
 
+function host.getProblem(player)
+    local problem = LiftInc.getProblem(player)
+    return problem and getText(problem)
+end
+
 --- The dial counts the stops from 1 at the bottom and shows their labels.
 function host.getFloors(door)
-    local problem = LiftInc.getProblem(door.player)
-    if problem then return nil, getText(problem) end
+    local problem = host.getProblem(door.player)
+    if problem then return nil, problem end
     door.stops = LiftInc.getStops(door.x, door.y, door.north, door.isOwnSide)
     local here = host.getCurrentFloor(door.player, door)
     if not here or #door.stops < 2 then return nil, getText("IGUI_LiftInc_NoOtherFloor") end
@@ -127,12 +133,14 @@ end
 function host.ride(player, door, floor)
     local z = door.stops[floor]:getZ()
     if not LiftInc.getDestination(player, door.x, door.y, door.north, door.isOwnSide, z) then return false end
-    ride = LiftIncRideAction:new(player, door.x, door.y, door.north, door.isOwnSide, z)
+    local ride = LiftIncRideAction:new(player, door.x, door.y, door.north, door.isOwnSide, z)
+    rides[player:getPlayerNum()] = ride
     ISTimedActionQueue.add(ride)
     return true
 end
 
-function host.isRiding()
+function host.isRiding(player)
+    local ride = rides[player:getPlayerNum()]
     if not ride or ride.hasEnded then return false end
     if not ride.performedAt then return ISTimedActionQueue.hasAction(ride) end
     -- The server's order to move can come a little after the action ended.

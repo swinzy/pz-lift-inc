@@ -81,6 +81,23 @@ assert(not LiftInc.getDestination(rider, 10, 10, true, true, 1), "too far away")
 assert(LiftInc.getSecondsToArrival(3) == 1.25 and LiftInc.getSeconds(3) == 2.25)
 assert(LiftInc.getFloorLabel(0) == "1" and LiftInc.getFloorLabel(25) == "26")
 assert(LiftInc.getFloorLabel(-1) == "B1" and LiftInc.getFloorLabel(-17) == "B17")
+
+-- Doors elsewhere on some floors: opposite side of a shaft of 3 squares on floor 0, one square along the wall on floor 2.
+local function door(x, y, z, isOwn)
+    square(x, y, z).sprites = { "fixtures_escalators_01_48" }
+    square(isOwn and x or x - 1, y, z).floor = true
+end
+door(50, 50, 0, true) door(47, 50, 1, false) door(47, 51, 2, false)
+door(50, 60, 0, true) door(45, 60, 1, false) -- 5 squares: another elevator
+local function listStops(...)
+    local list = {}
+    for _, s in ipairs(LiftInc.getStops(...)) do list[#list + 1] = key(s.x, s.y, s.z) end
+    return table.concat(list, " ")
+end
+assert(listStops(50, 50, false, true) == "50,50,0 46,50,1", listStops(50, 50, false, true))
+assert(listStops(47, 50, false, false) == "50,50,0 46,50,1 46,51,2", listStops(47, 50, false, false))
+assert(listStops(47, 51, false, false) == "46,50,1 46,51,2")
+assert(listStops(50, 60, false, true) == "50,60,0")
 print("logic ok")
 
 local path = arg[1]
@@ -98,7 +115,7 @@ for line in io.lines(path) do
     across.room, across.floor, across.solid = f[8] ~= "-" and f[8] or nil, f[9] == "1", f[10] == "1"
     doors[#doors + 1] = { x = x, y = y, z = z, north = north, own = own, across = across, shaft = f[11] }
 end
-local rides, single, blocked = 0, 0, 0
+local rides, elsewhere, single, blocked = 0, 0, 0, 0
 for _, d in ipairs(doors) do
     for _, isOwn in ipairs({ true, false }) do
         -- Start in the lobby; where the map does not tell which side that is, try both.
@@ -112,9 +129,20 @@ for _, d in ipairs(doors) do
                 local found = LiftInc.findDoor(p)
                 assert(found.x == d.x and found.y == d.y and found.north == d.north and found.isOwnSide == isOwn)
                 local stops = LiftInc.getStops(d.x, d.y, d.north, isOwn)
-                if #stops < 2 then single = single + 1 end
+                if #stops < 2 then single = single + 1 if os.getenv("LIST") then print("single", key(d.x, d.y, d.z), isOwn) end end
                 for _, s in ipairs(stops) do
-                    assert(s.x == start.x and s.y == start.y, "left the lobby at " .. key(d.x, d.y, d.z))
+                    if s.x ~= start.x or s.y ~= start.y then
+                        -- One square along the wall, or straight across the shaft. And the way back exists.
+                        local along = d.north and s.x - start.x or s.y - start.y
+                        local over = (d.north and s.y - start.y or s.x - start.x) * (isOwn and -1 or 1)
+                        assert(math.abs(along) == 1 and over == 0 or along == 0 and (over == 4 or over == 5),
+                            "left the lobby at " .. key(d.x, d.y, d.z) .. " to " .. key(s.x, s.y, s.z))
+                        local back = player(s, 0, 0)
+                        local e = LiftInc.findDoor(back)
+                        local home = LiftInc.getDestination(back, e.x, e.y, e.north, e.isOwnSide, d.z)
+                        assert(home, "no way back to " .. key(d.x, d.y, d.z))
+                        elsewhere = elsewhere + 1
+                    end
                     assert(s.floor and not s.solid)
                     if s.z ~= d.z then
                         assert(LiftInc.getDestination(p, d.x, d.y, d.north, isOwn, s.z) == s)
@@ -125,4 +153,4 @@ for _, d in ipairs(doors) do
         end
     end
 end
-print(#doors .. " door squares, " .. rides .. " rides ok, " .. single .. " starts without another floor, " .. blocked .. " blocked starts")
+print(#doors .. " door squares, " .. rides .. " rides ok (" .. elsewhere .. " to doors elsewhere), " .. single .. " starts without another floor, " .. blocked .. " blocked starts")

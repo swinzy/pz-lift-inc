@@ -1,4 +1,5 @@
 {
+    "IGUI_LiftInc_ChooseFloor": "Choose Floor",
     "IGUI_LiftInc_NoPower": "The elevator has no power",
     "IGUI_LiftInc_NoOtherFloor": "This elevator goes nowhere",
     "IGUI_LiftInc_Corpse": "Not while dragging a corpse"

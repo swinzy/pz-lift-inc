@@ -35,8 +35,8 @@ A mod for Project Zomboid (Build 42, made with 42.23.0). Stand in front of any e
 - Everyone rides alone, with what they carry. You can't ride while dragging a corpse.
 - The bell rings once on the way up and twice on the way down. Other players nearby hear the elevator, zombies don't.
 - You hear the doors, but they stay closed on the map.
-- Keyboard only for now, no controller.
-- A few elevators have their doors at a different place on some floors. Those floors are not connected yet.
+- With a controller, the Interact button opens the dial and goes up, the D-pad goes up and down, and B cancels. Split screen works too.
+- On some floors a few elevators open on the other side of the shaft, or one square further along the wall. If a floor has doors on both sides, you get out on the side that the other floors use.
 - Servers: keep `AntiCheatNoClip` at 4 (disabled, the game's default). If it is on, it refuses rides, and a player who keeps trying can be kicked. The other anti-cheat options can stay on.
 - Use only one elevator mod at a time, otherwise two mods react to the same key.
 

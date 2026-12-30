@@ -15,11 +15,18 @@ function LiftIncRideAction:getStop()
     return LiftInc.getDestination(self.character, self.doorX, self.doorY, self.north, self.isOwnSide, self.targetZ)
 end
 
+--- Tells the rides apart. Without a server, players on a split screen have no
+--- online IDs of their own.
+function LiftIncRideAction:getRiderId()
+    if isClient() or isServer() then return self.character:getOnlineID() end
+    return self.character:getPlayerNum()
+end
+
 function LiftIncRideAction:start()
     if isClient() then return end
     local stop = self:getStop()
     if not stop then return end
-    LiftInc.playRide(self.character:getOnlineID(), self.character:getCurrentSquare(), stop,
+    LiftInc.playRide(self:getRiderId(), self.character:getCurrentSquare(), stop,
         self.startZ, self.targetZ, self.character)
 end
 
@@ -41,7 +48,7 @@ end
 
 function LiftIncRideAction:stop()
     self.hasEnded = true
-    if not isClient() then LiftInc.cancelRide(self.character:getOnlineID()) end
+    if not isClient() then LiftInc.cancelRide(self:getRiderId()) end
     ISBaseTimedAction.stop(self)
 end
 
@@ -62,7 +69,7 @@ function LiftIncRideAction:complete()
         LiftInc.sendRider(self.character, stop)
     else
         LiftInc.move(self.character, stop:getX(), stop:getY(), stop:getZ())
-        LiftInc.playArrival(self.character:getOnlineID(), stop)
+        LiftInc.playArrival(self:getRiderId(), stop)
         self.hasEnded = true
     end
     return true

@@ -5,12 +5,16 @@
     door square: x, y and the edge (north or west), the same on every floor.
     One side of that edge is the lobby and the other the shaft, on the same
     side on all floors. A rider stands in the lobby, so that tells the side.
+
+    On some floors of a few buildings the doors are elsewhere: one square
+    further along the wall, or on the opposite side of the shaft.
 ]]
 
 LiftInc = LiftInc or {}
 
 LiftInc.MODULE = "LiftInc"
 local MIN_Z, MAX_Z = -32, 31
+local SHAFT_DEPTHS = { 3, 4 } -- from the doors on one side to those on the opposite side
 
 local DOOR_SPRITES = {
     fixtures_escalators_01_48 = "west",
@@ -67,14 +71,30 @@ local function canStandOn(square)
     return square ~= nil and square:TreatAsSolidFloor() and not square:isSolid() and not square:isSolidTrans()
 end
 
+--- Where the elevator's doors can be on a floor, the usual place first.
+local function getDoorPlaces(x, y, north, side)
+    local places = { { x = x, y = y, side = side } }
+    for step = -1, 1, 2 do
+        table.insert(places, { x = north and x + step or x, y = north and y or y + step, side = side })
+    end
+    for _, depth in ipairs(SHAFT_DEPTHS) do
+        local step = side and -depth or depth
+        table.insert(places, { x = north and x or x + step, y = north and y + step or y, side = not side })
+    end
+    return places
+end
+
 --- The squares where the elevator lets people out, from the lowest floor up.
 function LiftInc.getStops(x, y, north, isOwnSide)
-    local side = findLobbySide(x, y, north, isOwnSide)
+    local places = getDoorPlaces(x, y, north, findLobbySide(x, y, north, isOwnSide))
     local stops = {}
     for z = MIN_Z, MAX_Z do
-        if hasDoor(getSquare(x, y, z), north) then
-            local lobby = getSide(x, y, z, north, side)
-            if canStandOn(lobby) then table.insert(stops, lobby) end
+        for _, place in ipairs(places) do
+            if hasDoor(getSquare(place.x, place.y, z), north) then
+                local lobby = getSide(place.x, place.y, z, north, place.side)
+                if canStandOn(lobby) then table.insert(stops, lobby) end
+                break
+            end
         end
     end
     return stops

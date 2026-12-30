@@ -1,7 +1,7 @@
 --[[
-    Choose a floor with the keyboard. In front of an elevator, the Interact key
-    goes one floor up and Shift + Interact one floor down. An old-fashioned
-    dial turns the choice into its wooden frame, with the current floor in
+    Choose a floor. In front of an elevator, the Interact key goes one floor up
+    and Shift + Interact one floor down. With a controller, the Interact button
+    opens the dial and the D-pad goes up and down. An old-fashioned dial turns the choice into its wooden frame, with the current floor in
     wooden digits below. The ride starts when no key was pressed for a moment. Choosing the current floor or walking away cancels.
 
     The rest of the mod gives its elevator logic with LiftIncDial.setHost(host):
@@ -13,11 +13,13 @@
       host.getLabel(elevator, floor)  what the dial shows for a floor: digits and "B"
       host.ride(player, elevator, floor)   start the ride; false if it cannot
       host.isRiding(player)           is the ride still going on?
+      host.getProblem(player)         a text that says why it does not run now, or nil
       host.getCurrentFloor(player, elevator)   the player's floor now, or nil
     `elevator` is any value that the host likes; the dial only passes it on.
 ]]
 
 require "ISUI/ISUIElement"
+require "ISUI/ISButtonPrompt"
 
 LiftIncDial = LiftIncDial or {}
 local host
@@ -60,6 +62,12 @@ local TEXTURES = "media/ui/LiftInc/"
 local Dial = ISUIElement:derive("LiftIncDial")
 LiftIncDial.Dial = Dial
 
+local dials = {} -- the open ones, by player number
+
+function LiftIncDial.getDial(player)
+    return dials[player:getPlayerNum()]
+end
+
 function Dial:new(player, elevator, count, here)
     local num = player:getPlayerNum()
     -- Whole screen pixels keep the pixel art sharp.
@@ -69,7 +77,7 @@ function Dial:new(player, elevator, count, here)
     local y = getPlayerScreenTop(num) + getPlayerScreenHeight(num) * 0.12
     local o = ISUIElement.new(self, math.floor(x), math.floor(y), width, height)
     o.scale = scale
-    o.player = player
+    o.player, o.playerNum = player, num
     o.elevator, o.count = elevator, count
     o.startX, o.startY, o.startZ = player:getX(), player:getY(), player:getZ()
     o.here, o.index = here, here
@@ -91,17 +99,19 @@ function Dial:open()
     self:instantiate()
     self:addToUIManager()
     self.javaObject:setConsumeMouseEvents(false)
-    Dial.current = self
+    dials[self.playerNum] = self
 end
 
 function Dial:close(delay)
+    self:releaseJoypad()
     self.state = STATE_CLOSING
     self.closeIn = delay or 0
 end
 
 function Dial:remove()
+    self:releaseJoypad()
     self:removeFromUIManager()
-    if Dial.current == self then Dial.current = nil end
+    if dials[self.playerNum] == self then dials[self.playerNum] = nil end
 end
 
 --- One step (1 or -1) through 1..count, from the last back to the first and
@@ -124,17 +134,25 @@ function Dial:hasMoved()
     return self.player:isDead() or self.player:getZ() ~= self.startZ or dx * dx + dy * dy > 1
 end
 
+--- Something can come up after the floor was chosen, such as a power cut.
+function Dial:showProblem()
+    local problem = host.getProblem(self.player)
+    if problem then HaloTextHelper.addBadText(self.player, problem) end
+end
+
 function Dial:confirm()
-    if self.index == self.here then return self:close() end
-    if self.player:hasTimedActions() or not host.ride(self.player, self.elevator, self.index) then
+    if self.index == self.here or self.player:hasTimedActions() then return self:close() end
+    if not host.ride(self.player, self.elevator, self.index) then
+        self:showProblem()
         return self:close()
     end
+    self:releaseJoypad()
     self.state = STATE_RIDING
 end
 
 function Dial:tick(ms)
     if self.state == STATE_CHOOSING then
-        if not self.isKeyHeld() then self.confirmIn = self.confirmIn - ms end
+        if self.hasJoypad or not self.isKeyHeld() then self.confirmIn = self.confirmIn - ms end
         if self:hasMoved() then
             self:close()
         elseif self.confirmIn <= 0 then
@@ -142,6 +160,7 @@ function Dial:tick(ms)
         end
     elseif self.state == STATE_RIDING and not host.isRiding(self.player) then
         self.here = host.getCurrentFloor(self.player, self.elevator) or self.here
+        if self.here ~= self.index and not self.player:isDead() then self:showProblem() end
         self:close(LINGER_MS)
     end
 
@@ -258,18 +277,24 @@ local function open(player, elevator, step)
         HaloTextHelper.addBadText(player, here)
         return
     end
-    if Dial.current then Dial.current:remove() end
+    local old = LiftIncDial.getDial(player)
+    if old then old:remove() end
     local dial = Dial:new(player, elevator, count, here)
     dial:step(step)
     dial:open()
+    return dial
+end
+
+local function canUseElevator(player)
+    return not player:isDead() and not player:getVehicle() and not player:isAiming() and not player:isSitting()
+        and not player:hasTimedActions() and player:getCurrentSquare() ~= nil
 end
 
 --- The keyboard player if they could use an elevator now, or nil.
 local function getRider()
     local player = getSpecificPlayer(0)
-    if not player or JoypadState.players[1] or player:isDead() then return nil end
-    if player:getVehicle() or player:isAiming() or player:isSitting() or player:hasTimedActions() then return nil end
-    return player:getCurrentSquare() and player
+    if not player or JoypadState.players[1] or not canUseElevator(player) then return nil end
+    return player
 end
 
 --- True if the player looks at the elevator and not at an ordinary door or
@@ -303,8 +328,8 @@ local function onKeyStartPressed(key)
     if not host or not getCore():isKey(KeybindId.INTERACT, key) or isGamePaused() then return end
     heldKey, step, isPending = key, isShiftKeyDown() and -1 or 1, true
 
-    local dial = Dial.current
-    if dial and dial.state == STATE_CHOOSING then
+    local dial = dials[0]
+    if dial and dial.state == STATE_CHOOSING and not dial.hasJoypad then
         takeKey(dial.player)
         return dial:step(step)
     end
@@ -337,3 +362,55 @@ end
 Events.OnKeyStartPressed.Add(onKeyStartPressed)
 Events.OnContextKey.Add(onContextKey)
 Events.OnTick.Add(onTick)
+
+-- With a controller the game shows what each button does now, so the elevator
+-- gets a prompt of its own on the Interact button. While the player chooses,
+-- the dial has the controller's focus.
+
+local function isInteractButton(button)
+    return button == CharacterJoypadButtonBinding.Interact:getJoypadButton()
+end
+
+local function openWithJoypad(prompt)
+    local player = getSpecificPlayer(prompt.player)
+    if not player or not canUseElevator(player) then return end
+    local elevator = host.find(player)
+    local dial = elevator and open(player, elevator, 1)
+    if not dial then return end
+    dial.hasJoypad = true
+    setJoypadFocus(prompt.player, dial)
+end
+
+local getBestInteractButtonAction = ISButtonPrompt.getBestInteractButtonAction
+function ISButtonPrompt:getBestInteractButtonAction(dir)
+    getBestInteractButtonAction(self, dir)
+    local player = getSpecificPlayer(self.player)
+    if not host or not player or not canUseElevator(player) then return end
+    local elevator, dx, dy = host.find(player)
+    if elevator and isFacing(player, dx, dy) then
+        self:setButtonBindingPrompt(CharacterJoypadButtonBinding.Interact, getText("IGUI_LiftInc_ChooseFloor"), openWithJoypad)
+    end
+end
+
+Dial.disableJoypadNavigation = true
+
+function Dial:releaseJoypad()
+    if self.hasJoypad and getJoypadFocus(self.playerNum) == self then setJoypadFocus(self.playerNum, nil) end
+end
+
+function Dial:onJoypadDirUp()
+    if self.state == STATE_CHOOSING then self:step(1) end
+end
+
+function Dial:onJoypadDirDown()
+    if self.state == STATE_CHOOSING then self:step(-1) end
+end
+
+function Dial:onJoypadDown(button)
+    if self.state ~= STATE_CHOOSING then return end
+    if isInteractButton(button) then
+        self:step(1)
+    elseif button == Joypad.BButton then
+        self:close()
+    end
+end
