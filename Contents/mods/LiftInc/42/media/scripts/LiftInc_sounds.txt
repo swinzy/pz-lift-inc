@@ -1,0 +1,15 @@
+module Base
+{
+    sound LiftIncDing
+    {
+        category = Object,
+        is3D = true,
+        clip
+        {
+            file = media/sound/LiftInc/ding.ogg,
+            distanceMin = 2,
+            distanceMax = 15,
+            volume = 0.7,
+        }
+    }
+}

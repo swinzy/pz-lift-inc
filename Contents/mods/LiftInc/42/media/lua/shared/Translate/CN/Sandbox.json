@@ -1,0 +1,11 @@
+{
+    "Sandbox_LiftInc": "僵尸电梯有限公司",
+    "Sandbox_LiftInc_WaitSeconds": "等电梯用时 (秒)",
+    "Sandbox_LiftInc_WaitSeconds_tooltip": "选好楼层后, 电梯过多久才来.",
+    "Sandbox_LiftInc_SecondsPerFloor": "每层用时 (秒)",
+    "Sandbox_LiftInc_SecondsPerFloor_tooltip": "电梯每经过一层所需的时间.",
+    "Sandbox_LiftInc_ExitSeconds": "出电梯用时 (秒)",
+    "Sandbox_LiftInc_ExitSeconds_tooltip": "电梯到达后, 过多久才出来.",
+    "Sandbox_LiftInc_NeedsPower": "电梯需要电力",
+    "Sandbox_LiftInc_NeedsPower_tooltip": "电网或发电机供电均可."
+}

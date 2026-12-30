@@ -1,0 +1,5 @@
+{
+    "IGUI_LiftInc_NoPower": "电梯没有电",
+    "IGUI_LiftInc_NoOtherFloor": "这部电梯去不了其他楼层",
+    "IGUI_LiftInc_Corpse": "拖着尸体时不能乘电梯"
+}

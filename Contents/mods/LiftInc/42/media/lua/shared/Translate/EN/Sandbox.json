@@ -1,0 +1,11 @@
+{
+    "Sandbox_LiftInc": "Lift Inc.",
+    "Sandbox_LiftInc_WaitSeconds": "Seconds until the Elevator Comes",
+    "Sandbox_LiftInc_WaitSeconds_tooltip": "After the floor is chosen.",
+    "Sandbox_LiftInc_SecondsPerFloor": "Seconds per Floor",
+    "Sandbox_LiftInc_SecondsPerFloor_tooltip": "How long an elevator takes for each floor.",
+    "Sandbox_LiftInc_ExitSeconds": "Seconds until You Get Out",
+    "Sandbox_LiftInc_ExitSeconds_tooltip": "After the elevator has arrived.",
+    "Sandbox_LiftInc_NeedsPower": "Elevators Need Power",
+    "Sandbox_LiftInc_NeedsPower_tooltip": "From the power grid or a generator."
+}

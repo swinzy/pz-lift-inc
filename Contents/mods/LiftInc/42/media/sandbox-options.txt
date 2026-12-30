@@ -1,0 +1,39 @@
+VERSION = 1,
+
+option LiftInc.WaitSeconds
+{
+    type = double,
+    min = 0.0,
+    max = 60.0,
+    default = 0.5,
+    page = LiftInc,
+    translation = LiftInc_WaitSeconds,
+}
+
+option LiftInc.SecondsPerFloor
+{
+    type = double,
+    min = 0.0,
+    max = 60.0,
+    default = 0.1,
+    page = LiftInc,
+    translation = LiftInc_SecondsPerFloor,
+}
+
+option LiftInc.ExitSeconds
+{
+    type = double,
+    min = 0.0,
+    max = 60.0,
+    default = 0.5,
+    page = LiftInc,
+    translation = LiftInc_ExitSeconds,
+}
+
+option LiftInc.NeedsPower
+{
+    type = boolean,
+    default = true,
+    page = LiftInc,
+    translation = LiftInc_NeedsPower,
+}

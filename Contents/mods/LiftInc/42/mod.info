@@ -1,0 +1,8 @@
+name=Lift Inc.
+id=LiftInc
+description=Makes the elevators on the map work. Stand in front of the doors: Interact goes up, Shift + Interact goes down.
+author=Stephen Zhang
+poster=poster.png
+icon=icon.png
+modversion=0.1.1
+versionMin=42.23.0
